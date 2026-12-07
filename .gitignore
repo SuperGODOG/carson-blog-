@@ -22,3 +22,7 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# local raw drafts from Apple Notes (keep README.md tracked)
+inbox/*
+!inbox/README.md

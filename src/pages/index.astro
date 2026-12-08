@@ -1,14 +1,20 @@
 ---
+import { Image } from 'astro:assets';
 import { getCollection } from 'astro:content';
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import FormattedDate from '../components/FormattedDate.astro';
 import Header from '../components/Header.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import { estimateReadingMinutes } from '../utils/readingTime';
 
-const posts = (await getCollection('blog'))
-	.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
-	.slice(0, 5);
+const posts = (await getCollection('blog')).sort(
+	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+
+const latestPost = posts[0];
+const otherPosts = posts.slice(1, 6);
+const latestMinutes = latestPost ? estimateReadingMinutes(latestPost.body) : 1;
 ---
 
 <!doctype html>
@@ -16,72 +22,422 @@ const posts = (await getCollection('blog'))
 	<head>
 		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
 		<style>
-			.intro {
+			@keyframes riseIn {
+				from {
+					opacity: 0;
+					transform: translateY(12px);
+				}
+				to {
+					opacity: 1;
+					transform: translateY(0);
+				}
+			}
+
+			.reveal {
+				animation: riseIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+			}
+			.delay-1 {
+				animation-delay: 0.08s;
+			}
+			.delay-2 {
+				animation-delay: 0.16s;
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				.reveal {
+					animation: none;
+				}
+			}
+
+			/* Masthead */
+			.masthead {
+				padding: 1.5rem 0 2.5rem;
+				border-bottom: 1px solid var(--border);
 				margin-bottom: 2.5rem;
 			}
-			.intro p {
-				color: rgb(var(--gray));
+			.eyebrow-row {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				flex-wrap: wrap;
+				gap: 0.75rem;
+				margin-bottom: 1rem;
 			}
+			.eyebrow {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.5rem;
+				font-size: 0.82rem;
+				letter-spacing: 0.08em;
+				color: var(--accent);
+				font-weight: 600;
+			}
+			.eyebrow::before {
+				content: '';
+				width: 18px;
+				height: 1.5px;
+				background: var(--accent);
+			}
+			.count-pill {
+				font-family: var(--font-mono);
+				font-size: 0.78rem;
+				color: var(--ink-muted);
+				background: var(--bg-subtle);
+				border: 1px solid var(--border);
+				padding: 0.2rem 0.65rem;
+				border-radius: 999px;
+			}
+			.masthead h1 {
+				font-size: clamp(2.1rem, 4.5vw, 2.9rem);
+				margin-bottom: 0.85rem;
+				letter-spacing: -0.02em;
+			}
+			.lead {
+				font-size: 1.06rem;
+				line-height: 1.78;
+				color: var(--ink-secondary);
+				max-width: 60ch;
+				margin-bottom: 1.65rem;
+			}
+			.hero-actions {
+				display: flex;
+				align-items: center;
+				flex-wrap: wrap;
+				gap: 0.75rem;
+			}
+			.btn-primary {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.45rem;
+				padding: 0.58rem 1.2rem;
+				border-radius: 999px;
+				background: var(--ink);
+				color: #fffdf9;
+				text-decoration: none;
+				font-size: 0.92rem;
+				font-weight: 600;
+				transition: background-color 0.2s ease, transform 0.2s ease;
+			}
+			.btn-primary:hover {
+				background: var(--accent);
+				color: #fffdf9;
+				transform: translateY(-1px);
+			}
+			.btn-ghost {
+				display: inline-flex;
+				align-items: center;
+				padding: 0.55rem 1.05rem;
+				border-radius: 999px;
+				border: 1px solid var(--border-strong);
+				color: var(--ink-secondary);
+				text-decoration: none;
+				font-size: 0.92rem;
+				background: var(--bg-elevated);
+				transition: border-color 0.2s ease, color 0.2s ease;
+			}
+			.btn-ghost:hover {
+				border-color: var(--accent);
+				color: var(--accent);
+			}
+
+			/* Section header */
+			.section-head {
+				display: flex;
+				align-items: baseline;
+				justify-content: space-between;
+				margin-bottom: 1rem;
+			}
+			.section-label {
+				font-family: var(--font-mono);
+				font-size: 0.78rem;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+				color: var(--ink-muted);
+				margin: 0;
+			}
+			.section-more {
+				font-size: 0.88rem;
+				text-decoration: none;
+				color: var(--ink-secondary);
+			}
+			.section-more:hover {
+				color: var(--accent);
+			}
+
+			/* Featured card */
+			.featured-card {
+				display: grid;
+				grid-template-columns: 1fr 220px;
+				gap: 1.5rem;
+				align-items: stretch;
+				background: var(--bg-elevated);
+				border: 1px solid var(--border);
+				border-radius: 18px;
+				padding: 1.65rem;
+				text-decoration: none;
+				color: inherit;
+				box-shadow: var(--shadow-sm);
+				transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
+				margin-bottom: 2.75rem;
+			}
+			.featured-card:hover {
+				transform: translateY(-3px);
+				box-shadow: var(--shadow-md);
+				border-color: rgba(184, 74, 46, 0.35);
+			}
+			.featured-meta {
+				display: flex;
+				align-items: center;
+				flex-wrap: wrap;
+				gap: 0.6rem;
+				font-size: 0.84rem;
+				color: var(--ink-muted);
+				margin-bottom: 0.75rem;
+			}
+			.badge {
+				display: inline-block;
+				padding: 0.14rem 0.55rem;
+				border-radius: 999px;
+				background: var(--accent-soft);
+				color: var(--accent);
+				font-size: 0.76rem;
+				font-weight: 600;
+			}
+			.featured-title {
+				font-family: var(--font-serif);
+				font-size: clamp(1.38rem, 2.5vw, 1.72rem);
+				line-height: 1.32;
+				margin: 0 0 0.75rem 0;
+				color: var(--ink);
+				transition: color 0.2s ease;
+			}
+			.featured-card:hover .featured-title {
+				color: var(--accent);
+			}
+			.featured-desc {
+				margin: 0 0 1.25rem 0;
+				color: var(--ink-secondary);
+				font-size: 0.96rem;
+				line-height: 1.72;
+			}
+			.read-more {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.35rem;
+				font-size: 0.9rem;
+				font-weight: 600;
+				color: var(--accent);
+			}
+			.read-more .arrow {
+				transition: transform 0.2s ease;
+			}
+			.featured-card:hover .read-more .arrow {
+				transform: translateX(4px);
+			}
+			.featured-aside {
+				border-radius: 12px;
+				overflow: hidden;
+				border: 1px solid var(--border);
+				background: var(--bg-subtle);
+				display: flex;
+				flex-direction: column;
+				justify-content: space-between;
+			}
+			.featured-aside img {
+				width: 100%;
+				height: 100%;
+				object-fit: cover;
+				border-radius: 0;
+			}
+			.note-stamp {
+				padding: 1.15rem;
+				height: 100%;
+				display: flex;
+				flex-direction: column;
+				justify-content: space-between;
+				background:
+					linear-gradient(145deg, rgba(184, 74, 46, 0.08), rgba(242, 237, 227, 0.9));
+			}
+			.note-stamp-code {
+				font-family: var(--font-mono);
+				font-size: 0.75rem;
+				color: var(--ink-muted);
+				letter-spacing: 0.06em;
+			}
+			.note-stamp-quote {
+				font-family: var(--font-serif);
+				font-size: 0.95rem;
+				line-height: 1.6;
+				color: var(--ink);
+				margin: 0.75rem 0;
+			}
+			.note-stamp-foot {
+				font-family: var(--font-mono);
+				font-size: 0.75rem;
+				color: var(--accent);
+			}
+
+			/* Archive list */
 			.post-list {
 				list-style: none;
 				padding: 0;
-				margin: 1rem 0 2rem;
+				margin: 0;
+				border-top: 1px solid var(--border);
 			}
-			.post-list li {
-				margin-bottom: 1.25rem;
-				padding-bottom: 1.25rem;
-				border-bottom: 1px solid rgb(var(--gray-light));
+			.post-item {
+				border-bottom: 1px solid var(--border);
 			}
-			.post-list a {
+			.post-link {
+				display: grid;
+				grid-template-columns: 36px 1fr auto;
+				gap: 0.5rem 1rem;
+				align-items: baseline;
+				padding: 1.15rem 0.65rem;
+				margin: 0 -0.65rem;
+				border-radius: 12px;
 				text-decoration: none;
-				color: rgb(var(--black));
+				color: inherit;
+				transition: background-color 0.18s ease;
 			}
-			.post-list a:hover .post-title {
-				color: var(--accent);
+			.post-link:hover {
+				background: rgba(242, 237, 227, 0.6);
+			}
+			.post-num {
+				font-family: var(--font-mono);
+				font-size: 0.82rem;
+				color: var(--ink-muted);
+			}
+			.post-main {
+				min-width: 0;
 			}
 			.post-title {
+				font-family: var(--font-serif);
+				font-size: 1.12rem;
 				margin: 0 0 0.25rem 0;
-				font-size: 1.25rem;
+				color: var(--ink);
+				transition: color 0.18s ease;
 			}
-			.post-meta {
-				font-size: 0.9rem;
-				color: rgb(var(--gray));
-				margin: 0 0 0.4rem 0;
+			.post-link:hover .post-title {
+				color: var(--accent);
 			}
 			.post-desc {
 				margin: 0;
-				color: rgb(var(--gray-dark));
-				font-size: 0.95rem;
+				font-size: 0.92rem;
+				color: var(--ink-secondary);
+				line-height: 1.6;
+			}
+			.post-right {
+				font-family: var(--font-mono);
+				font-size: 0.8rem;
+				color: var(--ink-muted);
+				white-space: nowrap;
+			}
+
+			@media (max-width: 700px) {
+				.featured-card {
+					grid-template-columns: minmax(0, 1fr);
+					padding: 1.2rem;
+				}
+				.featured-body,
+				.featured-aside {
+					min-width: 0;
+				}
+				.featured-aside {
+					min-height: 120px;
+				}
+				.post-link {
+					grid-template-columns: minmax(0, 1fr);
+					gap: 0.25rem;
+					margin: 0;
+					padding: 1rem 0.25rem;
+				}
+				.post-num {
+					display: none;
+				}
 			}
 		</style>
 	</head>
 	<body>
 		<Header />
 		<main>
-			<section class="intro">
+			<section class="masthead reveal">
+				<div class="eyebrow-row">
+					<span class="eyebrow">个人随笔 · 系统思考 · 读书笔记</span>
+					<span class="count-pill">{posts.length} 篇文章</span>
+				</div>
 				<h1>{SITE_TITLE}</h1>
-				<p>{SITE_DESCRIPTION}</p>
+				<p class="lead">
+					习惯先把灵光与草图记进 Mac 备忘录，再梳理成可沉淀、可验证的长文字。这里存放工程思考、人与 AI 协作方法，以及日常观察。
+				</p>
+				<div class="hero-actions">
+					{latestPost && (
+						<a class="btn-primary" href={`/blog/${latestPost.id}/`}>
+							阅读最新一篇 <span aria-hidden="true">→</span>
+						</a>
+					)}
+					<a class="btn-ghost" href="/blog">浏览全部文章</a>
+					<a class="btn-ghost" href="/about">关于这里</a>
+				</div>
 			</section>
 
-			<section>
-				<h2>最近文章</h2>
-				<ul class="post-list">
-					{posts.map((post) => (
-						<li>
-							<a href={`/blog/${post.id}/`}>
-								<h3 class="post-title">{post.data.title}</h3>
-								<p class="post-meta">
-									<FormattedDate date={post.data.pubDate} />
-								</p>
-								<p class="post-desc">{post.data.description}</p>
-							</a>
-						</li>
-					))}
-				</ul>
-				<p>
-					<a href="/blog">查看全部文章 →</a>
-				</p>
-			</section>
+			{latestPost && (
+				<section class="reveal delay-1">
+					<div class="section-head">
+						<h2 class="section-label">FEATURED · 最新随笔</h2>
+					</div>
+					<a class="featured-card" href={`/blog/${latestPost.id}/`}>
+						<div class="featured-body">
+							<div class="featured-meta">
+								<span class="badge">最新</span>
+								<FormattedDate date={latestPost.data.pubDate} />
+								<span aria-hidden="true">·</span>
+								<span>约 {latestMinutes} 分钟阅读</span>
+							</div>
+							<h3 class="featured-title">{latestPost.data.title}</h3>
+							<p class="featured-desc">{latestPost.data.description}</p>
+							<span class="read-more">
+								阅读全文 <span class="arrow" aria-hidden="true">→</span>
+							</span>
+						</div>
+						<div class="featured-aside">
+							{latestPost.data.heroImage ? (
+								<Image width={440} height={340} src={latestPost.data.heroImage} alt={latestPost.data.title} />
+							) : (
+								<div class="note-stamp">
+									<span class="note-stamp-code">NOTE // ARCHIVE</span>
+									<p class="note-stamp-quote">“把线性的对话，沉淀为可导航、可验证的结构。”</p>
+									<span class="note-stamp-foot">图文随笔 · {latestMinutes} min</span>
+								</div>
+							)}
+						</div>
+					</a>
+				</section>
+			)}
+
+			{otherPosts.length > 0 && (
+				<section class="reveal delay-2">
+					<div class="section-head">
+						<h2 class="section-label">RECENT · 往期随笔</h2>
+						<a class="section-more" href="/blog">查看全部 →</a>
+					</div>
+					<ul class="post-list">
+						{otherPosts.map((post, idx) => (
+							<li class="post-item">
+								<a class="post-link" href={`/blog/${post.id}/`}>
+									<span class="post-num">{String(idx + 2).padStart(2, '0')}</span>
+									<div class="post-main">
+										<h3 class="post-title">{post.data.title}</h3>
+										<p class="post-desc">{post.data.description}</p>
+									</div>
+									<span class="post-right">
+										<FormattedDate date={post.data.pubDate} />
+									</span>
+								</a>
+							</li>
+						))}
+					</ul>
+				</section>
+			)}
 		</main>
 		<Footer />
 	</body>

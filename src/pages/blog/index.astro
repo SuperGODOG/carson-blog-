@@ -6,6 +6,7 @@ import Footer from '../../components/Footer.astro';
 import FormattedDate from '../../components/FormattedDate.astro';
 import Header from '../../components/Header.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../../consts';
+import { estimateReadingMinutes } from '../../utils/readingTime';
 
 const posts = (await getCollection('blog')).sort(
 	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
@@ -15,73 +16,90 @@ const posts = (await getCollection('blog')).sort(
 <!doctype html>
 <html lang="zh-CN">
 	<head>
-		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+		<BaseHead title={`全部文章 · ${SITE_TITLE}`} description={SITE_DESCRIPTION} />
 		<style>
-			main {
-				width: 960px;
+			.page-head {
+				padding-bottom: 1.5rem;
+				margin-bottom: 2rem;
+				border-bottom: 1px solid var(--border);
 			}
-			ul {
-				display: flex;
-				flex-wrap: wrap;
-				gap: 2rem;
-				list-style-type: none;
+			.page-head h1 {
+				margin-bottom: 0.4rem;
+			}
+			.page-head p {
+				color: var(--ink-secondary);
 				margin: 0;
+			}
+			.archive-list {
+				list-style: none;
 				padding: 0;
+				margin: 0;
+				display: flex;
+				flex-direction: column;
+				gap: 1.25rem;
 			}
-			ul li {
-				width: calc(50% - 1rem);
-			}
-			ul li * {
+			.archive-card {
+				display: grid;
+				grid-template-columns: 1fr;
+				gap: 1rem;
+				padding: 1.35rem 1.45rem;
+				border-radius: var(--radius);
+				background: var(--bg-elevated);
+				border: 1px solid var(--border);
+				box-shadow: var(--shadow-sm);
 				text-decoration: none;
-				transition: 0.2s ease;
+				color: inherit;
+				transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 			}
-			ul li:first-child {
-				width: 100%;
-				margin-bottom: 1rem;
-				text-align: center;
+			.archive-card.has-cover {
+				grid-template-columns: 1fr 200px;
+				align-items: center;
 			}
-			ul li:first-child img {
-				width: 100%;
+			.archive-card:hover {
+				transform: translateY(-2px);
+				border-color: rgba(184, 74, 46, 0.35);
+				box-shadow: var(--shadow-md);
 			}
-			ul li:first-child .title {
-				font-size: 2.369rem;
-			}
-			ul li img {
-				margin-bottom: 0.5rem;
-				border-radius: 12px;
-			}
-			ul li a {
-				display: block;
+			.meta {
+				display: flex;
+				align-items: center;
+				gap: 0.5rem;
+				font-family: var(--font-mono);
+				font-size: 0.8rem;
+				color: var(--ink-muted);
+				margin-bottom: 0.45rem;
 			}
 			.title {
+				font-family: var(--font-serif);
+				font-size: 1.32rem;
+				margin: 0 0 0.45rem 0;
+				color: var(--ink);
+				transition: color 0.18s ease;
+			}
+			.archive-card:hover .title {
+				color: var(--accent);
+			}
+			.desc {
 				margin: 0;
-				color: rgb(var(--black));
-				line-height: 1;
+				color: var(--ink-secondary);
+				font-size: 0.94rem;
+				line-height: 1.65;
 			}
-			.date {
-				margin: 0;
-				color: rgb(var(--gray));
+			.cover {
+				border-radius: 10px;
+				overflow: hidden;
+				border: 1px solid var(--border);
 			}
-			ul li a:hover h4,
-			ul li a:hover .date {
-				color: rgb(var(--accent));
+			.cover img {
+				display: block;
+				width: 100%;
+				height: 130px;
+				object-fit: cover;
+				border-radius: 0;
 			}
-			ul a:hover img {
-				box-shadow: var(--box-shadow);
-			}
-			@media (max-width: 720px) {
-				ul {
-					gap: 0.5em;
-				}
-				ul li {
-					width: 100%;
-					text-align: center;
-				}
-				ul li:first-child {
-					margin-bottom: 0;
-				}
-				ul li:first-child .title {
-					font-size: 1.563em;
+			@media (max-width: 680px) {
+				.archive-card.has-cover {
+					grid-template-columns: 1fr;
 				}
 			}
 		</style>
@@ -89,23 +107,35 @@ const posts = (await getCollection('blog')).sort(
 	<body>
 		<Header />
 		<main>
-			<section>
-				<ul>
-					{posts.map((post) => (
+			<div class="page-head">
+				<h1>全部文章</h1>
+				<p>共 {posts.length} 篇随笔与思考记录，按发布时间倒序排列。</p>
+			</div>
+			<ul class="archive-list">
+				{posts.map((post) => {
+					const minutes = estimateReadingMinutes(post.body);
+					return (
 						<li>
-							<a href={`/blog/${post.id}/`}>
+							<a class={`archive-card ${post.data.heroImage ? 'has-cover' : ''}`} href={`/blog/${post.id}/`}>
+								<div>
+									<div class="meta">
+										<FormattedDate date={post.data.pubDate} />
+										<span aria-hidden="true">·</span>
+										<span>约 {minutes} 分钟</span>
+									</div>
+									<h2 class="title">{post.data.title}</h2>
+									<p class="desc">{post.data.description}</p>
+								</div>
 								{post.data.heroImage && (
-									<Image width={720} height={360} src={post.data.heroImage} alt="" />
+									<div class="cover">
+										<Image width={400} height={260} src={post.data.heroImage} alt={post.data.title} />
+									</div>
 								)}
-								<h4 class="title">{post.data.title}</h4>
-								<p class="date">
-									<FormattedDate date={post.data.pubDate} />
-								</p>
 							</a>
 						</li>
-					))}
-				</ul>
-			</section>
+					);
+				})}
+			</ul>
 		</main>
 		<Footer />
 	</body>

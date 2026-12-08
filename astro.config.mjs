@@ -6,8 +6,8 @@ import { defineConfig, fontProviders } from 'astro/config';
 
 // https://astro.build/config
 export default defineConfig({
-	// 部署到 Cloudflare Pages 获得 *.pages.dev 域名（或绑定自定义域名）后，建议改成你的实际网址
-	site: 'https://carson-blog.pages.dev',
+	// 绑定自定义域名后可再改为你的独立域名
+	site: 'https://carson-blog.javeryheadp.workers.dev',
 	integrations: [mdx(), sitemap()],
 	fonts: [
 		{

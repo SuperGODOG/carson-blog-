@@ -1,0 +1,87 @@
+---
+import BaseHead from '../../components/BaseHead.astro';
+import SiteShell from '../../components/SiteShell.astro';
+import { SITE_TITLE } from '../../consts';
+import { getEnrichedPosts, summarizeBlog } from '../../utils/posts';
+
+const posts = await getEnrichedPosts();
+const { tags } = summarizeBlog(posts);
+---
+
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<BaseHead title={`标签 · ${SITE_TITLE}`} description="按主题标签浏览全部文章" />
+		<style>
+			.page-head {
+				padding: 40px 48px 28px;
+			}
+			.page-head .eyebrow {
+				margin-bottom: 10px;
+			}
+			.page-head p {
+				margin: 0;
+				color: var(--muted);
+			}
+			.tag-cloud {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 12px;
+			}
+			.tag-card {
+				display: inline-flex;
+				align-items: center;
+				gap: 8px;
+				padding: 8px 14px;
+				border-radius: 999px;
+				border: 1px solid var(--line);
+				background: var(--card);
+				color: var(--ink);
+				font-family: var(--font-mono);
+				font-size: 13px;
+			}
+			.tag-card:hover {
+				border-color: var(--accent);
+				color: var(--accent);
+			}
+			.tag-count {
+				font-size: 11.5px;
+				color: var(--muted);
+				background: var(--wash);
+				padding: 1px 7px;
+				border-radius: 999px;
+			}
+			@media (max-width: 820px) {
+				.page-head {
+					padding: 28px 20px 22px;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<SiteShell>
+			<section class="page-head">
+				<div class="eyebrow">TOPICS · 标签索引</div>
+				<h1>全部标签</h1>
+				<p>共 {tags.length} 个主题标签，点击查看对应文章。</p>
+			</section>
+
+			<section class="section-grid">
+				<div class="section-rail">
+					<span class="rail-label">标签列表</span>
+					<span>按文章数量排序</span>
+				</div>
+				<div class="section-body">
+					<div class="tag-cloud">
+						{tags.map(([tag, count]) => (
+							<a class="tag-card" href={`/tags/${encodeURIComponent(tag)}/`}>
+								<span>#{tag}</span>
+								<span class="tag-count">{count}</span>
+							</a>
+						))}
+					</div>
+				</div>
+			</section>
+		</SiteShell>
+	</body>
+</html>

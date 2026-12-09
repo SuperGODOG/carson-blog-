@@ -1,16 +1,12 @@
 ---
-import { Image } from 'astro:assets';
-import { getCollection } from 'astro:content';
 import BaseHead from '../../components/BaseHead.astro';
-import Footer from '../../components/Footer.astro';
-import FormattedDate from '../../components/FormattedDate.astro';
-import Header from '../../components/Header.astro';
+import PostRow from '../../components/PostRow.astro';
+import SiteShell from '../../components/SiteShell.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../../consts';
-import { estimateReadingMinutes } from '../../utils/readingTime';
+import { getEnrichedPosts, summarizeBlog } from '../../utils/posts';
 
-const posts = (await getCollection('blog')).sort(
-	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
-);
+const posts = await getEnrichedPosts();
+const { categories } = summarizeBlog(posts);
 ---
 
 <!doctype html>
@@ -19,124 +15,120 @@ const posts = (await getCollection('blog')).sort(
 		<BaseHead title={`全部文章 · ${SITE_TITLE}`} description={SITE_DESCRIPTION} />
 		<style>
 			.page-head {
-				padding-bottom: 1.5rem;
-				margin-bottom: 2rem;
-				border-bottom: 1px solid var(--border);
+				padding: 40px 48px 28px;
+			}
+			.page-head .eyebrow {
+				margin-bottom: 10px;
 			}
 			.page-head h1 {
-				margin-bottom: 0.4rem;
+				margin-bottom: 8px;
 			}
-			.page-head p {
-				color: var(--ink-secondary);
+			.page-sub {
 				margin: 0;
+				color: var(--muted);
+				font-size: 0.95rem;
 			}
-			.archive-list {
-				list-style: none;
-				padding: 0;
-				margin: 0;
+			.filter-bar {
 				display: flex;
-				flex-direction: column;
-				gap: 1.25rem;
-			}
-			.archive-card {
-				display: grid;
-				grid-template-columns: 1fr;
-				gap: 1rem;
-				padding: 1.35rem 1.45rem;
-				border-radius: var(--radius);
-				background: var(--bg-elevated);
-				border: 1px solid var(--border);
-				box-shadow: var(--shadow-sm);
-				text-decoration: none;
-				color: inherit;
-				transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-			}
-			.archive-card.has-cover {
-				grid-template-columns: 1fr 200px;
+				flex-wrap: wrap;
 				align-items: center;
+				gap: 8px;
+				margin-top: 18px;
 			}
-			.archive-card:hover {
-				transform: translateY(-2px);
-				border-color: rgba(184, 74, 46, 0.35);
-				box-shadow: var(--shadow-md);
-			}
-			.meta {
-				display: flex;
-				align-items: center;
-				gap: 0.5rem;
+			.filter-btn {
 				font-family: var(--font-mono);
-				font-size: 0.8rem;
-				color: var(--ink-muted);
-				margin-bottom: 0.45rem;
+				font-size: 12px;
+				padding: 4px 12px;
+				border-radius: 999px;
+				border: 1px solid var(--line);
+				background: var(--card);
+				color: var(--muted);
+				cursor: pointer;
+				transition: all 0.16s ease;
 			}
-			.title {
-				font-family: var(--font-serif);
-				font-size: 1.32rem;
-				margin: 0 0 0.45rem 0;
-				color: var(--ink);
-				transition: color 0.18s ease;
-			}
-			.archive-card:hover .title {
+			.filter-btn:hover {
 				color: var(--accent);
+				border-color: var(--accent);
 			}
-			.desc {
-				margin: 0;
-				color: var(--ink-secondary);
-				font-size: 0.94rem;
-				line-height: 1.65;
+			.filter-btn.is-active {
+				background: var(--accent);
+				border-color: var(--accent);
+				color: #fffdf9;
 			}
-			.cover {
-				border-radius: 10px;
-				overflow: hidden;
-				border: 1px solid var(--border);
-			}
-			.cover img {
-				display: block;
-				width: 100%;
-				height: 130px;
-				object-fit: cover;
-				border-radius: 0;
-			}
-			@media (max-width: 680px) {
-				.archive-card.has-cover {
-					grid-template-columns: 1fr;
+			@media (max-width: 820px) {
+				.page-head {
+					padding: 28px 20px 22px;
 				}
 			}
 		</style>
 	</head>
 	<body>
-		<Header />
-		<main>
-			<div class="page-head">
+		<SiteShell>
+			<section class="page-head">
+				<div class="eyebrow">ARCHIVE · 所有文章</div>
 				<h1>全部文章</h1>
-				<p>共 {posts.length} 篇随笔与思考记录，按发布时间倒序排列。</p>
-			</div>
-			<ul class="archive-list">
-				{posts.map((post) => {
-					const minutes = estimateReadingMinutes(post.body);
-					return (
-						<li>
-							<a class={`archive-card ${post.data.heroImage ? 'has-cover' : ''}`} href={`/blog/${post.id}/`}>
-								<div>
-									<div class="meta">
-										<FormattedDate date={post.data.pubDate} />
-										<span aria-hidden="true">·</span>
-										<span>约 {minutes} 分钟</span>
-									</div>
-									<h2 class="title">{post.data.title}</h2>
-									<p class="desc">{post.data.description}</p>
-								</div>
-								{post.data.heroImage && (
-									<div class="cover">
-										<Image width={400} height={260} src={post.data.heroImage} alt={post.data.title} />
-									</div>
-								)}
-							</a>
-						</li>
-					);
-				})}
-			</ul>
-		</main>
-		<Footer />
+				<p class="page-sub" id="archive-summary">共 {posts.length} 篇随笔与思考记录，按发布时间倒序排列。</p>
+				<div class="filter-bar" role="group" aria-label="按分类筛选">
+					<button type="button" class="filter-btn is-active" data-cat="ALL">全部 ({posts.length})</button>
+					{categories.map((c) => (
+						<button type="button" class="filter-btn" data-cat={c.name}>
+							{c.name} ({c.count})
+						</button>
+					))}
+				</div>
+			</section>
+
+			<section id="archive-list" aria-label="文章索引">
+				{posts.map((post) => (
+					<PostRow post={post} />
+				))}
+			</section>
+		</SiteShell>
+
+		<script is:inline>
+			(function () {
+				var buttons = document.querySelectorAll('.filter-btn');
+				var rows = document.querySelectorAll('#archive-list .post-row');
+				var summary = document.getElementById('archive-summary');
+				var total = rows.length;
+
+				function applyCategory(cat) {
+					var shown = 0;
+					rows.forEach(function (row) {
+						var match = cat === 'ALL' || row.getAttribute('data-category') === cat;
+						row.style.display = match ? '' : 'none';
+						if (match) shown++;
+					});
+					buttons.forEach(function (btn) {
+						btn.classList.toggle('is-active', btn.getAttribute('data-cat') === cat);
+					});
+					if (summary) {
+						summary.textContent =
+							cat === 'ALL'
+								? '共 ' + total + ' 篇随笔与思考记录，按发布时间倒序排列。'
+								: '分类「' + cat + '」下共 ' + shown + ' 篇文章。';
+					}
+				}
+
+				buttons.forEach(function (btn) {
+					btn.addEventListener('click', function () {
+						var cat = btn.getAttribute('data-cat') || 'ALL';
+						applyCategory(cat);
+						var url = new URL(window.location.href);
+						if (cat === 'ALL') {
+							url.searchParams.delete('category');
+						} else {
+							url.searchParams.set('category', cat);
+						}
+						window.history.replaceState({}, '', url.toString());
+					});
+				});
+
+				var initial = new URLSearchParams(window.location.search).get('category');
+				if (initial) {
+					applyCategory(initial);
+				}
+			})();
+		</script>
 	</body>
 </html>

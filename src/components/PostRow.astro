@@ -1,0 +1,149 @@
+---
+import FormattedDate from './FormattedDate.astro';
+import type { EnrichedPost } from '../utils/posts';
+
+interface Props {
+	post: EnrichedPost;
+}
+
+const { post } = Astro.props;
+const { entry, minutes, category, tags } = post;
+const href = `/blog/${entry.id}/`;
+---
+
+<article class="post-row" data-category={category}>
+	<div class="post-rail">
+		<span class="post-date">
+			<FormattedDate date={entry.data.pubDate} />
+		</span>
+		<span class="post-meta-line">
+			<a class="post-cat" href={`/blog/?category=${encodeURIComponent(category)}`}>{category}</a>
+			<span aria-hidden="true">·</span>
+			<span>{minutes} 分钟</span>
+		</span>
+	</div>
+	<div class="post-content">
+		<h2 class="post-title">
+			<a href={href}>
+				<span>{entry.data.title}</span>
+				<span class="post-arrow" aria-hidden="true">↗</span>
+			</a>
+		</h2>
+		<p class="post-desc">{entry.data.description}</p>
+		{tags.length > 0 && (
+			<div class="post-tags">
+				{tags.map((tag) => (
+					<a class="tag-pill" href={`/tags/${encodeURIComponent(tag)}/`}>#{tag}</a>
+				))}
+			</div>
+		)}
+	</div>
+</article>
+
+<style>
+	.post-row {
+		display: grid;
+		grid-template-columns: 160px minmax(0, 1fr);
+		gap: 14px 32px;
+		padding: 28px 48px;
+		border-top: 1px solid var(--line);
+		transition: background-color 0.16s ease;
+	}
+	.post-row:hover {
+		background: color-mix(in srgb, var(--wash) 55%, transparent);
+	}
+	.post-rail {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		font-family: var(--font-mono);
+		font-size: 12px;
+		line-height: 1.65;
+		color: var(--muted);
+		padding-top: 4px;
+	}
+	.post-date {
+		color: var(--ink);
+		font-variant-numeric: tabular-nums;
+	}
+	.post-meta-line {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		color: var(--faint);
+	}
+	.post-cat {
+		color: var(--accent);
+	}
+	.post-cat:hover {
+		text-decoration: underline;
+	}
+	.post-content {
+		min-width: 0;
+	}
+	.post-title {
+		font-family: var(--font-serif);
+		font-size: clamp(1.2rem, 2vw, 1.38rem);
+		font-weight: 700;
+		line-height: 1.38;
+		margin: 0 0 8px 0;
+	}
+	.post-title a {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 8px;
+		color: var(--ink);
+	}
+	.post-title a:hover {
+		color: var(--accent);
+	}
+	.post-arrow {
+		font-family: var(--font-mono);
+		font-size: 0.85em;
+		color: var(--faint);
+		transition: transform 0.16s ease, color 0.16s ease;
+	}
+	.post-row:hover .post-arrow {
+		color: var(--accent);
+		transform: translate(2px, -2px);
+	}
+	.post-desc {
+		margin: 0;
+		color: var(--body);
+		font-size: 0.95rem;
+		line-height: 1.72;
+		max-width: 66ch;
+	}
+	.post-tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px 10px;
+		margin-top: 12px;
+	}
+	.tag-pill {
+		font-family: var(--font-mono);
+		font-size: 11.5px;
+		color: var(--muted);
+		padding: 1px 8px;
+		border-radius: 999px;
+		border: 1px solid var(--line);
+		background: var(--card);
+	}
+	.tag-pill:hover {
+		color: var(--accent);
+		border-color: var(--accent);
+	}
+	@media (max-width: 820px) {
+		.post-row {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 8px;
+			padding: 22px 20px;
+		}
+		.post-rail {
+			flex-direction: row;
+			align-items: center;
+			gap: 10px;
+			padding-top: 0;
+		}
+	}
+</style>

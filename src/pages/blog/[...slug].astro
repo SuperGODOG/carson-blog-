@@ -1,20 +1,50 @@
 ---
-import { type CollectionEntry, getCollection, render } from 'astro:content';
+import { type CollectionEntry, render } from 'astro:content';
 import BlogPost from '../../layouts/BlogPost.astro';
+import { getEnrichedPosts } from '../../utils/posts';
 
 export async function getStaticPaths() {
-	const posts = await getCollection('blog');
-	return posts.map((post) => ({
-		params: { slug: post.id },
-		props: post,
-	}));
+	const posts = await getEnrichedPosts();
+	return posts.map((item, idx) => {
+		const newer = idx > 0 ? posts[idx - 1].entry : undefined;
+		const older = idx < posts.length - 1 ? posts[idx + 1].entry : undefined;
+		return {
+			params: { slug: item.entry.id },
+			props: {
+				entry: item.entry,
+				chars: item.chars,
+				minutes: item.minutes,
+				newerPost: newer ? { id: newer.id, title: newer.data.title } : undefined,
+				olderPost: older ? { id: older.id, title: older.data.title } : undefined,
+			},
+		};
+	});
 }
-type Props = CollectionEntry<'blog'>;
 
-const post = Astro.props;
-const { Content } = await render(post);
+interface NavRef {
+	id: string;
+	title: string;
+}
+
+interface Props {
+	entry: CollectionEntry<'blog'>;
+	chars: number;
+	minutes: number;
+	newerPost?: NavRef;
+	olderPost?: NavRef;
+}
+
+const { entry, chars, minutes, newerPost, olderPost } = Astro.props;
+const { Content, headings } = await render(entry);
 ---
 
-<BlogPost {...post.data}>
+<BlogPost
+	{...entry.data}
+	headings={headings}
+	chars={chars}
+	minutes={minutes}
+	newerPost={newerPost}
+	olderPost={olderPost}
+>
 	<Content />
 </BlogPost>

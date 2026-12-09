@@ -28,6 +28,8 @@ src/content/blog/2026-12-07-short-slug/
 title: '文章标题（忠实提炼原意，不标题党）'
 description: '1 句话摘要（用于首页与列表页展示）'
 pubDate: '2026-12-07'
+category: '随笔'          # 常用：随笔 / 思考 / 技术 / 转载
+tags: ['AI协作', '笔记']  # 可选标签列表
 # updatedDate: '2026-12-08' # 可选，仅后续重大修改时填写
 # heroImage: './cover.png'  # 可选，文章顶部头图
 ---

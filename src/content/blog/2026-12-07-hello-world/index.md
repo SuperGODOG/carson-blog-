@@ -2,6 +2,8 @@
 title: '第一篇随笔：从 Mac 备忘录到这里'
 description: '记录一下这个个人随笔博客是怎么搭起来的，以及之后准备怎么用它。'
 pubDate: '2026-12-07'
+category: '随笔'
+tags: ['建站']
 heroImage: './sample-cover.jpg'
 ---
 

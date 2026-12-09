@@ -239,20 +239,99 @@ p {
 	margin: 0 0 1.2em 0;
 }
 
-/* Outer editorial book-frame */
+/* Outer editorial architectural frame with crop marks */
 .shell {
 	max-width: 1120px;
-	margin: 0 auto;
-	min-height: 100vh;
+	margin: 44px auto;
+	position: relative;
+	min-height: calc(100vh - 88px);
 	border-inline: 1px solid var(--line);
 	display: flex;
 	flex-direction: column;
 	background: var(--paper);
 }
 
+.shell::before,
+.shell::after {
+	content: '';
+	position: absolute;
+	top: -44px;
+	bottom: -44px;
+	border-inline: 1px solid var(--line);
+	pointer-events: none;
+}
+
+.shell::before {
+	left: -24px;
+	right: -24px;
+}
+
+.shell::after {
+	left: -1px;
+	right: -1px;
+}
+
 .shell > main {
 	flex: 1;
 	min-width: 0;
+	position: relative;
+}
+
+.rule-line {
+	position: relative;
+	height: 0;
+}
+
+.rule-line::before {
+	content: '';
+	position: absolute;
+	left: calc(50% - 50vw);
+	width: 100vw;
+	top: 0;
+	height: 1px;
+	background: var(--line);
+	pointer-events: none;
+}
+
+.rule-line::after {
+	content: '';
+	position: absolute;
+	left: -27px;
+	right: -27px;
+	top: -3px;
+	height: 7px;
+	background:
+		radial-gradient(circle, var(--faint) 0 1.5px, var(--paper) 1.5px 3px, transparent 3px) 0 50% / 7px 7px no-repeat,
+		radial-gradient(circle, var(--faint) 0 1.5px, var(--paper) 1.5px 3px, transparent 3px) 23px 50% / 7px 7px no-repeat,
+		radial-gradient(circle, var(--faint) 0 1.5px, var(--paper) 1.5px 3px, transparent 3px) calc(100% - 23px) 50% / 7px 7px no-repeat,
+		radial-gradient(circle, var(--faint) 0 1.5px, var(--paper) 1.5px 3px, transparent 3px) 100% 50% / 7px 7px no-repeat;
+	pointer-events: none;
+	z-index: 2;
+}
+
+@media (max-width: 1220px) {
+	.shell {
+		margin-inline: 44px;
+	}
+}
+
+@media (max-width: 720px) {
+	.shell {
+		margin: 16px 12px;
+		min-height: calc(100vh - 32px);
+	}
+	.shell::before {
+		display: none;
+	}
+	.shell::after {
+		top: -16px;
+		bottom: -16px;
+	}
+	.rule-line::after {
+		left: -4px;
+		right: -4px;
+		background-position: 0 50%, 0 50%, 100% 50%, 100% 50%;
+	}
 }
 
 .rule {

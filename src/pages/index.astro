@@ -1,6 +1,5 @@
 ---
 import BaseHead from '../components/BaseHead.astro';
-import FormattedDate from '../components/FormattedDate.astro';
 import PostRow from '../components/PostRow.astro';
 import SiteShell from '../components/SiteShell.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
@@ -10,7 +9,15 @@ import { formatCharCount } from '../utils/readingTime';
 const posts = await getEnrichedPosts();
 const summary = summarizeBlog(posts);
 const formattedChars = formatCharCount(summary.totalChars);
-const latestDate = posts[0]?.entry.data.pubDate;
+
+const dates = posts.map((p) => p.entry.data.pubDate).sort((a, b) => a.valueOf() - b.valueOf());
+const fmtMonth = (d: Date) => `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}`;
+const spanStr = dates.length > 1 && fmtMonth(dates[0]) !== fmtMonth(dates[dates.length - 1])
+	? `${fmtMonth(dates[0])}–${fmtMonth(dates[dates.length - 1])}`
+	: dates[0]
+		? fmtMonth(dates[0])
+		: '';
+const updatedStr = posts[0] ? posts[0].entry.data.pubDate.toISOString().slice(0, 10) : '';
 ---
 
 <!doctype html>
@@ -18,29 +25,38 @@ const latestDate = posts[0]?.entry.data.pubDate;
 	<head>
 		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
 		<style>
-			.page-head {
-				padding: 44px 48px 34px;
+			.writing {
+				padding: 0;
 			}
-			.page-head .eyebrow {
-				margin-bottom: 12px;
+			.ledger {
+				display: grid;
+				grid-template-columns: 160px minmax(0, 1fr);
+				gap: 32px;
+				padding: 38px 48px 34px;
+				position: relative;
 			}
-			.page-head h1 {
-				margin-bottom: 10px;
-				font-size: clamp(1.95rem, 3.6vw, 2.55rem);
-			}
-			.page-intro {
-				margin: 0;
+			.ledger-meta {
+				display: flex;
+				flex-direction: column;
+				gap: 6px;
+				padding-right: 24px;
+				font-family: var(--font-mono);
+				font-size: 11px;
+				line-height: 1.65;
 				color: var(--muted);
-				font-size: 0.98rem;
-				line-height: 1.75;
-				max-width: 60ch;
 			}
-
-			/* Ledger */
+			.ledger-label {
+				color: var(--accent);
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+			}
+			.ledger-body {
+				min-width: 0;
+			}
 			.ledger-kpis {
 				display: grid;
 				grid-template-columns: repeat(4, minmax(0, 1fr));
-				gap: 16px 24px;
+				gap: 16px 28px;
 				margin: 0;
 			}
 			.ledger-kpis > div {
@@ -50,36 +66,38 @@ const latestDate = posts[0]?.entry.data.pubDate;
 			}
 			.ledger-kpis dt {
 				font-size: 12px;
+				line-height: 1.5;
 				color: var(--muted);
 			}
 			.ledger-kpis dd {
 				margin: 0;
 				font-family: var(--font-mono);
 				font-size: 24px;
-				font-weight: 600;
+				font-weight: 500;
 				line-height: 1.25;
-				letter-spacing: -0.02em;
+				letter-spacing: -0.5px;
 				color: var(--ink);
 				font-variant-numeric: tabular-nums;
 			}
-			.kpi-unit {
-				font-size: 13px;
-				font-weight: 400;
-				color: var(--muted);
-				margin-left: 3px;
+			.kpi-u {
+				font-size: 14px;
+				margin-left: 2px;
+			}
+			.ledger-kpis dd a:hover,
+			.ledger-kpis dd a:hover .kpi-u {
+				color: var(--accent);
 			}
 			.ledger-cats {
-				margin-top: 22px;
+				margin-top: 20px;
 				padding-top: 16px;
-				border-top: 1px solid var(--line);
+				border-top: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
 			}
 			.cat-bar {
 				display: flex;
 				gap: 3px;
-				height: 5px;
+				height: 4px;
 				margin-bottom: 12px;
 				overflow: hidden;
-				border-radius: 2px;
 			}
 			.cat-bar i {
 				display: block;
@@ -89,11 +107,12 @@ const latestDate = posts[0]?.entry.data.pubDate;
 			.cat-list {
 				display: flex;
 				flex-wrap: wrap;
-				gap: 8px 20px;
+				gap: 8px 22px;
 				list-style: none;
 				margin: 0;
 				padding: 0;
 				font-size: 13px;
+				line-height: 1.6;
 			}
 			.cat-list a {
 				display: inline-flex;
@@ -105,126 +124,111 @@ const latestDate = posts[0]?.entry.data.pubDate;
 				color: var(--accent);
 			}
 			.cat-dot {
-				width: 7px;
-				height: 7px;
-				border-radius: 2px;
+				width: 6px;
+				height: 6px;
+				border-radius: 1px;
 				flex: none;
 			}
-			.cat-count {
+			.cat-num {
 				font-family: var(--font-mono);
-				font-size: 12px;
+				font-size: 11px;
 				color: var(--muted);
+				font-variant-numeric: tabular-nums;
 			}
-
-			.section-head-bar {
-				display: flex;
-				align-items: center;
-				justify-content: space-between;
-				padding: 18px 48px;
-				border-top: 1px solid var(--line);
-				font-family: var(--font-mono);
-				font-size: 12px;
-				color: var(--muted);
+			.ledger-rule {
+				position: absolute;
+				left: 0;
+				right: 0;
+				bottom: 0;
 			}
-			.section-head-bar a:hover {
-				color: var(--accent);
-			}
-
 			@media (max-width: 820px) {
-				.page-head {
-					padding: 28px 20px 24px;
+				.ledger {
+					grid-template-columns: minmax(0, 1fr);
+					gap: 16px;
+					padding: 26px 24px 24px;
+				}
+				.ledger-meta {
+					flex-direction: row;
+					flex-wrap: wrap;
+					gap: 6px 14px;
+					padding-right: 0;
 				}
 				.ledger-kpis {
 					grid-template-columns: repeat(2, minmax(0, 1fr));
-					gap: 14px 16px;
-				}
-				.section-head-bar {
-					padding: 14px 20px;
+					gap: 14px 18px;
 				}
 			}
 		</style>
 	</head>
 	<body>
 		<SiteShell>
-			<section class="page-head">
-				<div class="eyebrow">PERSONAL ESSAYS · NOTES</div>
-				<h1>{SITE_TITLE}</h1>
-				<p class="page-intro">
-					先在 Mac 备忘录里记下随想与草图，再整理成结构清晰的长文字。存放思考、工程方法与阅读收藏。
-				</p>
-			</section>
+			<section class="writing">
+				<h1 class="sr-only">{SITE_TITLE}</h1>
 
-			<section class="section-grid" aria-label="写作概览">
-				<div class="section-rail">
-					<span class="rail-label">写作概览</span>
-					{latestDate && (
-						<span>
-							更新于 <FormattedDate date={latestDate} />
-						</span>
-					)}
-				</div>
-				<div class="section-body">
-					<dl class="ledger-kpis">
-						<div>
-							<dt>文章</dt>
-							<dd>
-								<a href="/blog">
-									{summary.totalPosts}<span class="kpi-unit">篇</span>
-								</a>
-							</dd>
-						</div>
-						<div>
-							<dt>总字数</dt>
-							<dd>
-								{formattedChars.value}<span class="kpi-unit">{formattedChars.unit}</span>
-							</dd>
-						</div>
-						<div>
-							<dt>预计阅读</dt>
-							<dd>
-								{summary.totalMinutes}<span class="kpi-unit">分钟</span>
-							</dd>
-						</div>
-						<div>
-							<dt>标签</dt>
-							<dd>
-								<a href="/tags">
-									{summary.totalTags}<span class="kpi-unit">个</span>
-								</a>
-							</dd>
-						</div>
-					</dl>
-
-					{summary.categories.length > 0 && (
-						<div class="ledger-cats">
-							<div class="cat-bar" aria-hidden="true">
-								{summary.categories.map((cat) => (
-									<i style={`flex: ${cat.count}; background: ${cat.colorVar};`} />
-								))}
+				<div class="ledger" aria-label="写作概览">
+					<div class="ledger-meta">
+						<span class="ledger-label">写作概览</span>
+						{spanStr && <span>{spanStr}</span>}
+						{updatedStr && <span>更新于 {updatedStr}</span>}
+					</div>
+					<div class="ledger-body">
+						<dl class="ledger-kpis">
+							<div>
+								<dt>文章</dt>
+								<dd>
+									<a href="/blog">
+										{summary.totalPosts}<span class="kpi-u">篇</span>
+									</a>
+								</dd>
 							</div>
-							<ul class="cat-list">
-								{summary.categories.map((cat) => (
-									<li>
-										<a href={`/blog/?category=${encodeURIComponent(cat.name)}`}>
-											<i class="cat-dot" style={`background: ${cat.colorVar};`} />
-											<span>{cat.name}</span>
-											<span class="cat-count">{cat.count}</span>
-										</a>
-									</li>
-								))}
-							</ul>
-						</div>
-					)}
-				</div>
-			</section>
+							<div>
+								<dt>总字数</dt>
+								<dd>
+									{formattedChars.value}<span class="kpi-u">{formattedChars.unit}</span>
+								</dd>
+							</div>
+							<div>
+								<dt>预计阅读</dt>
+								<dd>
+									{summary.totalMinutes}<span class="kpi-u">分钟</span>
+								</dd>
+							</div>
+							<div>
+								<dt>标签</dt>
+								<dd>
+									<a href="/tags">
+										{summary.totalTags}<span class="kpi-u">个</span>
+									</a>
+								</dd>
+							</div>
+						</dl>
 
-			<section aria-label="文章列表">
-				<div class="section-head-bar">
-					<span>最新文章 · 按时间倒序</span>
-					<a href="/blog">全部文章 →</a>
+						{summary.categories.length > 0 && (
+							<div class="ledger-cats">
+								<div class="cat-bar" aria-hidden="true">
+									{summary.categories.map((cat) => (
+										<i style={`flex: ${cat.count}; background: ${cat.colorVar};`} />
+									))}
+								</div>
+								<ul class="cat-list">
+									{summary.categories.map((cat) => (
+										<li>
+											<a href={`/blog/?category=${encodeURIComponent(cat.name)}`}>
+												<i class="cat-dot" style={`background: ${cat.colorVar};`} />
+												<span>{cat.name}</span>
+												<span class="cat-num">{cat.count}</span>
+											</a>
+										</li>
+									))}
+								</ul>
+							</div>
+						)}
+					</div>
+					<div class="rule-line ledger-rule" aria-hidden="true"></div>
 				</div>
-				{posts.map((post) => (
-					<PostRow post={post} />
+
+				{posts.map((post, idx) => (
+					<PostRow post={post} showTopRule={idx > 0} />
 				))}
 			</section>
 		</SiteShell>

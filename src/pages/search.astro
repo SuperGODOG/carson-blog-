@@ -1,0 +1,232 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import SiteShell from '../components/SiteShell.astro';
+import { SITE_TITLE } from '../consts';
+import { getEnrichedPosts } from '../utils/posts';
+
+const posts = await getEnrichedPosts();
+
+const searchIndex = posts.map(({ entry, minutes, category, tags }) => {
+	const plain = (entry.body || '')
+		.replace(/<figure[\s\S]*?<\/figure>/g, ' ')
+		.replace(/<[^>]+>/g, ' ')
+		.replace(/```[\s\S]*?```/g, ' ')
+		.replace(/[#>*`\[\]()]/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim();
+	return {
+		id: entry.id,
+		title: entry.data.title,
+		description: entry.data.description,
+		date: entry.data.pubDate.toISOString().slice(0, 10),
+		category,
+		minutes,
+		tags,
+		body: plain.slice(0, 4000),
+	};
+});
+---
+
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<BaseHead title={`搜索 · ${SITE_TITLE}`} description="全文检索文章标题、摘要与正文" />
+		<style is:global>
+			.search-head {
+				padding: 40px 48px 32px;
+				border-bottom: 1px solid var(--line);
+			}
+			.search-head .eyebrow {
+				margin-bottom: 12px;
+			}
+			.search-head h1 {
+				margin-bottom: 18px;
+			}
+			.search-box {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				max-width: 640px;
+				padding: 10px 14px;
+				border: 1px solid var(--line-strong);
+				background: var(--card);
+			}
+			.search-box:focus-within {
+				border-color: var(--accent);
+			}
+			.search-box input {
+				flex: 1;
+				min-width: 0;
+				border: 0;
+				background: transparent;
+				color: var(--ink);
+				font-family: var(--font-sans);
+				font-size: 15px;
+				outline: none;
+			}
+			.search-status {
+				margin: 12px 0 0;
+				font-family: var(--font-mono);
+				font-size: 12px;
+				color: var(--muted);
+			}
+			.search-results .result-row {
+				display: grid;
+				grid-template-columns: 160px minmax(0, 1fr);
+				gap: 32px;
+				padding: 30px 48px;
+				border-bottom: 1px solid var(--line);
+			}
+			.search-results .result-meta {
+				font-family: var(--font-mono);
+				font-size: 12px;
+				color: var(--muted);
+				display: flex;
+				flex-direction: column;
+				gap: 4px;
+			}
+			.search-results .result-cat {
+				color: var(--accent);
+				font-size: 11px;
+			}
+			.search-results .result-title {
+				font-family: var(--font-serif);
+				font-size: 20px;
+				font-weight: 600;
+				margin: 0 0 8px;
+			}
+			.search-results .result-title a {
+				color: var(--ink);
+			}
+			.search-results .result-title a:hover {
+				color: var(--accent);
+			}
+			.search-results .result-desc {
+				font-size: 14px;
+				color: var(--muted);
+				line-height: 1.85;
+				margin: 0;
+				max-width: 610px;
+			}
+			.search-results .result-snippet {
+				margin-top: 10px;
+				padding-left: 12px;
+				border-left: 2px solid var(--line);
+				font-size: 13px;
+				line-height: 1.8;
+				color: var(--body);
+				max-width: 610px;
+			}
+			mark.hl {
+				background: var(--sel);
+				color: var(--ink);
+				padding: 0 2px;
+			}
+			@media (max-width: 820px) {
+				.search-head {
+					padding: 28px 24px 24px;
+				}
+				.search-results .result-row {
+					grid-template-columns: minmax(0, 1fr);
+					gap: 8px;
+					padding: 22px 24px;
+				}
+				.search-results .result-meta {
+					flex-direction: row;
+					gap: 10px;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<SiteShell>
+			<section class="search-head">
+				<div class="eyebrow">SEARCH · 文章检索</div>
+				<h1>搜索文章</h1>
+				<div class="search-box">
+					<input
+						type="search"
+						id="search-input"
+						placeholder="输入关键词（标题、摘要、标签或正文片段）..."
+						autocomplete="off"
+					/>
+				</div>
+				<p class="search-status" id="search-status">输入关键词即可检索全部 {posts.length} 篇文章。</p>
+			</section>
+
+			<section id="search-results" class="search-results" aria-live="polite"></section>
+		</SiteShell>
+
+		<script is:inline define:vars={{ searchIndex }}>
+			(function () {
+				var input = document.getElementById('search-input');
+				var status = document.getElementById('search-status');
+				var container = document.getElementById('search-results');
+
+				function escapeHtml(s) {
+					return s
+						.replace(/&/g, '&amp;')
+						.replace(/</g, '&lt;')
+						.replace(/>/g, '&gt;')
+						.replace(/"/g, '&quot;');
+				}
+
+				function highlight(text, q) {
+					if (!q) return escapeHtml(text);
+					var escQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+					return escapeHtml(text).replace(new RegExp('(' + escQ + ')', 'gi'), '<mark class="hl">$1</mark>');
+				}
+
+				function render(query) {
+					var q = (query || '').trim();
+					var ql = q.toLowerCase();
+					var list = !ql
+						? searchIndex
+						: searchIndex.filter(function (item) {
+								return (
+									item.title.toLowerCase().includes(ql) ||
+									item.description.toLowerCase().includes(ql) ||
+									item.category.toLowerCase().includes(ql) ||
+									item.tags.some(function (t) { return t.toLowerCase().includes(ql); }) ||
+									item.body.toLowerCase().includes(ql)
+								);
+						  });
+
+					status.textContent = q
+						? '找到 ' + list.length + ' 篇匹配“' + q + '”的文章'
+						: '当前共 ' + list.length + ' 篇文章（输入关键词过滤）';
+
+					container.innerHTML = list
+						.map(function (item) {
+							var snippetHtml = '';
+							if (ql) {
+								var idx = item.body.toLowerCase().indexOf(ql);
+								if (idx >= 0) {
+									var start = Math.max(0, idx - 36);
+									var end = Math.min(item.body.length, idx + ql.length + 72);
+									var slice = (start > 0 ? '...' : '') + item.body.slice(start, end) + (end < item.body.length ? '...' : '');
+									snippetHtml = '<div class="result-snippet">' + highlight(slice, q) + '</div>';
+								}
+							}
+							return (
+								'<article class="result-row">' +
+								'<div class="result-meta"><span>' + escapeHtml(item.date) + '</span><span class="result-cat">' + escapeHtml(item.category) + ' · ' + item.minutes + ' 分钟</span></div>' +
+								'<div><h2 class="result-title"><a href="/blog/' + escapeHtml(item.id) + '/">' + highlight(item.title, q) + '</a></h2>' +
+								'<p class="result-desc">' + highlight(item.description, q) + '</p>' + snippetHtml + '</div>' +
+								'</article>'
+							);
+						})
+						.join('');
+				}
+
+				input.addEventListener('input', function () {
+					render(input.value);
+				});
+
+				var initQ = new URLSearchParams(window.location.search).get('q') || '';
+				if (initQ) input.value = initQ;
+				render(initQ);
+			})();
+		</script>
+	</body>
+</html>

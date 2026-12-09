@@ -1,0 +1,597 @@
+/* Styles for embedded research tables, SVG charts, and sketch/mermaid diagrams */
+
+.prose sup.cite {
+	margin-left: 1px;
+	font-size: 0.72em;
+	line-height: 0;
+}
+
+.prose .cite a,
+.prose .references .ref-back a {
+	text-decoration: none;
+}
+
+.prose ol.references {
+	font-size: 13.5px;
+	line-height: 1.85;
+	color: var(--muted);
+}
+
+.prose .references .ref-back {
+	margin-right: 0.4em;
+	color: var(--muted);
+	font-size: 0.85em;
+}
+
+.prose :is(.references > li, .cite > a) {
+	scroll-margin-top: 20vh;
+}
+
+.prose :is(.references > li, .cite > a):target {
+	background: var(--sel);
+}
+
+/* Data tables */
+.data-scroll,
+.table-scroll {
+	overflow-x: auto;
+}
+
+.prose .data table {
+	width: 100%;
+	border-collapse: collapse;
+	overflow-wrap: normal;
+	word-break: normal;
+	font-size: 13px;
+	line-height: 1.55;
+	font-variant-numeric: tabular-nums;
+	margin: 0;
+}
+
+.prose .data:not(:has(.data-note)) table {
+	border-bottom: 1px solid var(--line);
+}
+
+.prose .data :is(td, th) {
+	padding: 9px 12px;
+	vertical-align: middle;
+	text-align: left;
+}
+
+.prose .data :is(td, th):first-child {
+	padding-left: 0;
+}
+
+.prose .data :is(td, th):last-child {
+	padding-right: 0;
+}
+
+.prose .data thead th {
+	padding-block: 6px 8px;
+	vertical-align: bottom;
+	border-bottom: 1px solid color-mix(in srgb, var(--ink) 22%, var(--line));
+	font-size: 11.5px;
+	font-weight: 500;
+	letter-spacing: 0.02em;
+	color: var(--muted);
+	white-space: nowrap;
+}
+
+.prose .data tbody tr:not(:last-child) td {
+	border-bottom: 1px solid color-mix(in srgb, var(--line) 68%, transparent);
+}
+
+.prose .data .num {
+	text-align: right;
+	white-space: nowrap;
+	font-family: var(--font-mono);
+	font-size: 12.5px;
+}
+
+.prose .data td {
+	color: var(--body);
+}
+
+.prose .data td.num {
+	color: var(--ink);
+}
+
+.prose .data td.row-key {
+	font-weight: 500;
+	color: var(--ink);
+}
+
+.prose .data td.prose-col {
+	min-width: 9em;
+	text-wrap: pretty;
+}
+
+.prose .data td.null {
+	color: var(--muted);
+}
+
+.data {
+	--bw: clamp(76px, 15vw, 124px);
+	--track: color-mix(in srgb, var(--bar) 52%, var(--wash));
+	margin: 2.2em 0;
+}
+
+:root[data-theme='dark'] .data {
+	--track: color-mix(in srgb, var(--bar) 85%, var(--paper));
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) .data {
+		--track: color-mix(in srgb, var(--bar) 85%, var(--paper));
+	}
+}
+
+.data.pair {
+	--bw: clamp(100px, 22vw, 148px);
+}
+
+.data.compact :is(th, td):first-child {
+	width: 100%;
+}
+
+.data.compact :is(th, td).num {
+	padding-left: 28px;
+}
+
+.data.prose-pair :is(th, td):first-child {
+	width: 34%;
+	white-space: nowrap;
+}
+
+.data table:has(tr.mark) :is(td, th):first-child {
+	padding-left: 10px;
+}
+
+.data table:has(tr.mark) :is(td, th):last-child {
+	padding-right: 10px;
+}
+
+.bar-head-in {
+	display: inline-flex;
+	min-width: calc(var(--bw) + 10px + var(--vw, 4ch));
+	max-width: 100%;
+	justify-content: flex-start;
+	text-align: left;
+}
+
+.bar-cell {
+	display: inline-flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 10px;
+	max-width: 100%;
+}
+
+.bar-track {
+	position: relative;
+	flex: none;
+	width: var(--bw);
+	height: 6px;
+	border-radius: 1.5px;
+	background: var(--track);
+}
+
+.bar-fill {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	min-width: 2px;
+	border-radius: 0 1.5px 1.5px 0;
+	background: color-mix(in srgb, var(--green) 62%, var(--bar));
+}
+
+.data table:has(tr.mark) .bar-fill {
+	background: color-mix(in srgb, var(--stone) 74%, var(--bar));
+}
+
+.data td.neg .bar-fill {
+	border-radius: 1.5px 0 0 1.5px;
+	background: color-mix(in srgb, var(--red) 78%, var(--paper));
+}
+
+.bar-track.zero::after {
+	content: '';
+	position: absolute;
+	top: -3px;
+	bottom: -3px;
+	left: var(--z);
+	width: 1px;
+	background: var(--node-line);
+}
+
+.bar-track.zero-end {
+	border-radius: 1.5px 0 0 1.5px;
+}
+
+.bar-track.zero-end::after {
+	content: '';
+	position: absolute;
+	top: -3px;
+	bottom: -3px;
+	right: 0;
+	width: 1px;
+	background: color-mix(in srgb, var(--muted) 55%, var(--line));
+}
+
+.bar-val {
+	display: inline-block;
+	min-width: var(--vw, auto);
+	text-align: right;
+}
+
+.num-sub {
+	display: block;
+	text-align: right;
+	font-family: var(--font-sans);
+	font-size: 11px;
+	font-weight: 400;
+	line-height: 1.35;
+	margin-top: 1px;
+	color: var(--muted);
+}
+
+.num-sub:empty {
+	display: none;
+}
+
+.data tbody tr:has(+ tr.mark) td,
+.data tbody tr.mark td {
+	border-bottom-color: transparent;
+}
+
+.data tr.mark td {
+	background: color-mix(in srgb, var(--sel) 46%, var(--paper));
+	color: var(--ink);
+	font-weight: 500;
+}
+
+.data tr.mark td:first-child {
+	box-shadow: inset 2.5px 0 0 var(--green);
+}
+
+.data tr.mark .bar-track {
+	background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.data tr.mark td.bar:not(.neg) .bar-fill {
+	background: var(--green);
+}
+
+.data tr.mark td.neg {
+	color: var(--red);
+}
+
+.data tr.mark td.neg .bar-fill {
+	background: var(--red);
+}
+
+/* Charts & Diagrams */
+.chart {
+	margin: 2.2em 0;
+	background: var(--card);
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	overflow: hidden;
+}
+
+:is(.data, .chart) figcaption {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 4px 16px;
+	margin: 0;
+	font-family: var(--font-serif);
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 1.55;
+	color: var(--ink);
+}
+
+.chart figcaption {
+	padding: 14px 20px 13px;
+	border-bottom: 1px solid var(--line);
+}
+
+.data figcaption {
+	padding: 0 0 10px;
+}
+
+.prose .data-note,
+.data-note {
+	font-size: 12.5px;
+	line-height: 1.8;
+	color: var(--muted);
+	margin: 0;
+}
+
+.data .data-note {
+	margin-top: 4px;
+	padding: 10px 0 0;
+	border-top: 1px solid var(--line);
+}
+
+.chart .data-note {
+	padding: 10px 20px 13px;
+	border-top: 1px solid var(--line);
+	background: var(--paper);
+}
+
+.key {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 16px;
+	font-family: var(--font-mono);
+	font-size: 11px;
+	font-weight: 400;
+	color: var(--muted);
+}
+
+.key i {
+	display: inline-block;
+	width: 10px;
+	height: 2px;
+	margin-right: 6px;
+	vertical-align: middle;
+}
+
+.key i.sq {
+	width: 8px;
+	height: 8px;
+}
+
+.plot {
+	position: relative;
+	margin: 14px 20px 6px;
+}
+
+.plot svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 664 / var(--h);
+	overflow: visible;
+}
+
+.plot span {
+	position: absolute;
+	font-family: var(--font-mono);
+	font-size: 10px;
+	line-height: 1;
+	color: var(--muted);
+	white-space: nowrap;
+}
+
+.plot .yl {
+	text-align: right;
+	transform: translate(calc(-100% - 6px), -50%);
+}
+
+.plot .xl {
+	transform: translateX(-50%);
+}
+
+.plot .dl {
+	font-size: 10.5px;
+	font-weight: 500;
+}
+
+.diagram {
+	margin: 2.4em 0;
+	counter-increment: figure;
+}
+
+.diagram figcaption {
+	margin: 0 0 14px;
+	font-family: var(--font-serif);
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 1.6;
+	color: var(--ink);
+}
+
+.diagram figcaption::before {
+	content: 'FIGURE ' counter(figure);
+	display: block;
+	font-family: var(--font-mono);
+	font-size: 10.5px;
+	font-weight: 400;
+	letter-spacing: 0.1em;
+	color: var(--clay-ink);
+}
+
+.figure-plot {
+	position: relative;
+}
+
+.diagram .figure-plot {
+	overflow-x: auto;
+	padding: 4px 0;
+}
+
+.diagram .figure-plot > svg {
+	display: block;
+	height: auto;
+	margin: auto;
+	max-width: 100%;
+}
+
+.sketch {
+	display: block;
+	width: 100%;
+	height: auto;
+	margin: auto;
+	font-family: var(--font-sans);
+	font-size: 13px;
+}
+
+.figure-plot > svg.sketch.narrow {
+	display: none;
+}
+
+@media (max-width: 640px) {
+	.figure-plot > svg.sketch.wide {
+		display: none;
+	}
+	.figure-plot > svg.sketch.narrow {
+		display: block;
+	}
+}
+
+.sketch text {
+	fill: var(--ink);
+	dominant-baseline: central;
+}
+
+.sketch .b {
+	font-weight: 600;
+}
+
+.sketch .mono {
+	font-family: var(--font-mono);
+	font-size: 11.5px;
+}
+
+.sketch .small {
+	font-size: 11px;
+	fill: var(--muted);
+}
+
+.sketch .caps {
+	font-family: var(--font-mono);
+	font-size: 11px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	fill: var(--muted);
+}
+
+.sketch .mid {
+	text-anchor: middle;
+}
+
+.sketch .end {
+	text-anchor: end;
+}
+
+.sketch .panel {
+	fill: var(--panel);
+	stroke: none;
+}
+
+.sketch .window {
+	fill: none;
+	stroke: var(--node-line);
+	stroke-width: 1.25;
+	stroke-dasharray: 4 3;
+}
+
+.sketch .node > :is(rect, path, circle, ellipse, polygon) {
+	fill: var(--node);
+	stroke: var(--node-line);
+	stroke-width: 1.25;
+}
+
+.sketch .node.plain > :is(rect, path, circle, ellipse, polygon) {
+	fill: var(--card);
+}
+
+.sketch .node.blue > :is(rect, path, circle, ellipse, polygon) {
+	fill: var(--blue-wash);
+	stroke: var(--blue);
+}
+
+.sketch .node.teal > :is(rect, path, circle, ellipse, polygon) {
+	fill: var(--teal-wash);
+	stroke: var(--teal);
+}
+
+.sketch .node.orange > :is(rect, path, circle, ellipse, polygon) {
+	fill: var(--orange-wash);
+	stroke: var(--orange);
+}
+
+.sketch .node.violet > :is(rect, path, circle, ellipse, polygon) {
+	fill: var(--violet-wash);
+	stroke: var(--violet);
+}
+
+.sketch .node.clay > :is(rect, path, circle, ellipse, polygon) {
+	fill: var(--clay-wash);
+	stroke: var(--clay);
+}
+
+.sketch .node.blue > text {
+	fill: var(--blue-ink);
+}
+
+.sketch .node.teal > text {
+	fill: var(--teal-ink);
+}
+
+.sketch .node.orange > text {
+	fill: var(--orange-ink);
+}
+
+.sketch .node.violet > text {
+	fill: var(--violet-ink);
+}
+
+.sketch .node.clay > text {
+	fill: var(--clay-ink);
+}
+
+.sketch .edge {
+	fill: none;
+	stroke: var(--edge);
+	stroke-width: 1.25;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.sketch .edge.dash {
+	stroke-dasharray: 3 4;
+}
+
+.sketch .edge.hot {
+	stroke: var(--clay);
+}
+
+.sketch .arrowhead path {
+	fill: none;
+	stroke: var(--edge);
+	stroke-width: 1.25;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.sketch .glyph {
+	fill: var(--card);
+	stroke: var(--node-line);
+	stroke-width: 1;
+}
+
+.sketch .ink {
+	fill: var(--ink);
+}
+
+.sketch .mute {
+	fill: var(--muted);
+}
+
+.sketch .accent {
+	fill: var(--clay);
+}
+
+.figure-note {
+	margin: 14px 0 0;
+	padding-top: 10px;
+	border-top: 1px solid var(--line);
+	font-size: 12.5px;
+	line-height: 1.8;
+	color: var(--muted);
+}
